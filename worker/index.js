@@ -9,7 +9,7 @@
 //                     { t: "stone", pts: [[x, z], ...] }   (a stone skipped on the pond: where it touched the water, 1 to 6)
 //                     { t: "ground", on }   (sit on the ground, or get up)
 //                     { t: "fish", on, x, z }   (your fishing line is out, the bobber at x, z; or back in)
-//                     { t: "cat", id }   (feed one of the town cats)
+//                     { t: "cat", id }   (feed one of the town cats, or pet the dog)
 //                     { t: "github-start" }   (log in with GitHub: ask for a code to type at github.com/login/device)
 //                     { t: "github-poll" }   (has the player typed the code yet?)
 //                     { t: "github", session }   (on reconnect: the session a login gave this browser)
@@ -133,6 +133,9 @@ const CAPY_SIT_MS = 6000;
 const CAPY_REST_MS = 3000;
 // cats: same clock-pause sync per id so multiple cats can be added from config
 const CAT_IDS = ["black", "orange", "calico", "tuxedo", "siamese"];
+// the dog (src/dog.js) is petted the same way, by id, but never climbs onto a head
+const DOG_IDS = ["dachshund"];
+const PETTABLE_IDS = [...CAT_IDS, ...DOG_IDS];
 const CAT_SIT_MS = 6000;
 const CAT_REST_MS = 3000;
 // now and then (on the heartbeat alarm) a cat climbs onto a random online player's head
@@ -627,7 +630,7 @@ export class Room {
     if (capy) server.send(JSON.stringify({ t: "capy", ...capy }));
     const cats = room === HOME && (await this.state.storage.get("cats"));
     if (cats && typeof cats === "object") {
-      for (const id of CAT_IDS) {
+      for (const id of PETTABLE_IDS) {
         if (cats[id]) server.send(JSON.stringify({ t: "cat", id, ...cats[id] }));
       }
     }
@@ -796,7 +799,7 @@ export class Room {
       ws.serializeAttachment(p);
       say({ t: "fish", id: p.id, fish: p.fish }, ws);
     } else if (m.t === "cat") {
-      if (typeof m.id !== "string" || !CAT_IDS.includes(m.id)) return;
+      if (typeof m.id !== "string" || !PETTABLE_IDS.includes(m.id)) return;
       const now = Date.now();
       const cats = (await this.state.storage.get("cats")) || {};
       const c = cats[m.id] || { at: 0, until: 0, lost: 0 };
