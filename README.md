@@ -111,6 +111,9 @@ src/
   scenes.js         the scenes (= rooms) and their portals
   lake.js           the lake scene, built from the town's pieces
   lake-layout.js    the lake's tile map and where everything stands (pure, tested)
+  tuiuiu.js         the Lago's tuiuiú (jabiru stork): its round by the room's clock (tested) and sprite
+  turtle.js         the Lago's tigre-d'água turtle: its round by the room's clock (tested) and sprite
+  pixel-sprite.js   a pixel-art billboard from a sheet drawn in code (the Lago's animals)
   columns.js        which meshes stand over a point, for the height and water rays (tested)
 test/               unit tests (npm test)
 public/assets/      Twinleaf FBX model, textures and male/female trainer sheets

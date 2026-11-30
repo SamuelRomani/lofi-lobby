@@ -17,7 +17,9 @@ import { createCapybara, CAPY_NEAR, CAPY_RADIUS, PHRASES as CAPY_PHRASES, CHRIST
 import { SCENES, HOME, isScene, portalAt } from "./scenes.js";
 import { createLake } from "./lake.js";
 import { createColumns } from "./columns.js";
-import { cellAt as lakeCellAt } from "./lake-layout.js";
+import { cellAt as lakeCellAt, WATER_Y } from "./lake-layout.js";
+import { createTuiuiu, storkAt, STORK_NEAR, STORK_QUIET, PHRASES as STORK_PHRASES } from "./tuiuiu.js";
+import { createTurtle, turtleAt, TURTLE_RADIUS } from "./turtle.js";
 import "./scenes.css";
 import { createOwl, OWLS } from "./owl.js";
 import { createLucario, LUCARIO_NEAR, LUCARIO_RADIUS } from "./lucario.js";
@@ -2884,7 +2886,7 @@ const MAX_STEP = 1.2; // height difference it can climb
 const POST_RADIUS = 1.1;
 function isFree(x, z, currentY, inTown = false) {
   // other scenes are flat, with their own obstacles (no raycasts)
-  if (!inTown && sceneId !== HOME) return !!lake && !lake.blocked(x, z, BODY_RADIUS * 0.8);
+  if (!inTown && sceneId !== HOME) return !!lake && !lake.blocked(x, z, BODY_RADIUS * 0.8) && !intoTurtle(x, z);
   if (
     x < townBox.min.x ||
     x > townBox.max.x ||
@@ -5375,6 +5377,36 @@ const nearCat = () => {
   const a = closestAnimal();
   return a?.kind === "cat" ? a.cat : null;
 };
+// the turtle is solid while it is out of the water, but it moves: like the capybara, a step that takes
+// you away from it is always allowed (so it never traps someone it climbs out next to)
+function intoTurtle(x, z) {
+  if (!turtle || turtle.mesh.position.y < WATER_Y / 2) return false;
+  const p = turtle.mesh.position;
+  const d = Math.hypot(x - p.x, z - p.z);
+  return d < TURTLE_RADIUS + BODY_RADIUS * 0.5 && d < Math.hypot(pos.x - p.x, pos.z - p.z);
+}
+// ---- Tuiuiú and tigre-d'água (only at the Lago; src/tuiuiu.js, src/turtle.js) ----
+// They go their rounds by the room's clock, the same for everyone; come close to the tuiuiú and it talks to you
+let tuiuiu = null,
+  tuiuiuSpoke = -Infinity,
+  turtle = null;
+function updateTuiuiu() {
+  if (sceneId === HOME || !tuiuiu || !lake) return;
+  const s = storkAt(roomNow(), lake.stork.a, lake.stork.b);
+  tuiuiu.mesh.position.set(s.x, WATER_Y - 0.45, s.z); // its feet in the shallows
+  tuiuiu.mesh.rotation.set(camera.rotation.x * 0.5, 0, 0); // faces the camera like the trainers
+  tuiuiu.show(s);
+  // the turtle: shell and head over the water while it swims, on the grass to sunbathe
+  const r = turtleAt(roomNow(), lake.turtle);
+  turtle.mesh.position.set(r.x, (WATER_Y - 0.55) * r.wet, r.z);
+  turtle.mesh.rotation.copy(tuiuiu.mesh.rotation);
+  turtle.show(r);
+  const now = performance.now();
+  if (mySeat < 0 && now - tuiuiuSpoke > STORK_QUIET && Math.hypot(pos.x - s.x, pos.z - s.z) < STORK_NEAR) {
+    tuiuiuSpoke = now;
+    showBubble(tuiuiu.mesh, STORK_PHRASES[Math.floor(Math.random() * STORK_PHRASES.length)]);
+  }
+}
 function updateCapy() {
   if (sceneId !== HOME) return void capyPrompt.classList.remove("on");
   const t = roomNow();
@@ -5588,6 +5620,7 @@ function useWorld(id) {
   benchBoxes.length = 0;
   if (id === HOME) {
     lake?.group.removeFromParent();
+    if (tuiuiu && bubbles.has(tuiuiu.mesh)) bubbles.get(tuiuiu.mesh).until = 0; // its words stay at the Lago
     scene.add(lobbyRoot);
     if (catNav.nodes.length) placeLucarioWalk();
     const w = lobbyWorld;
@@ -5603,6 +5636,12 @@ function useWorld(id) {
     // built once the town is loaded: it borrows the town's pieces
     if (!lake && lobbyWorld) {
       lake = createLake(lakeKit());
+      tuiuiu = createTuiuiu();
+      outOfLampShadows(tuiuiu.mesh);
+      lake.group.add(tuiuiu.mesh);
+      turtle = createTurtle();
+      outOfLampShadows(turtle.mesh);
+      lake.group.add(turtle.mesh);
       applyLook(currentLook);
     }
     lobbyRoot.removeFromParent();
@@ -6039,6 +6078,7 @@ function loop() {
   scene.fog.far = fogFar + CAM_DIST * (camAway - 1);
   camera.lookAt(pos.x + slide.x, pos.y + 1, pos.z + slide.z);
   updateCapy();
+  updateTuiuiu();
   if (quality.ambient) updateOwls();
   if (sceneId !== HOME) lake?.update(waterUniforms.uTime.value, 1 - dayAmount, mySeat === 0 || mySeat === 1 || seatTaken(0) || seatTaken(1), quality.ambient);
   updatePortalHint();

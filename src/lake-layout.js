@@ -195,7 +195,28 @@ export function lakeLayout(seed = 20261127) {
         flowers.push({ ...at(c, r, (rnd() - 0.5) * 2.4, (rnd() - 0.5) * 2.4), tint: Math.floor(rnd() * 3) });
       }
     }
-  return { board, lamp, swing, tables, benches, seats, crates, roundTrees, pines, rocks, lilies, cattails, flowers };
+  // the tuiuiú wades in the shallows south of the pier, along the shore, from one end to the other
+  // (src/tuiuiu.js); the open water is to the left
+  const stork = { a: at(7, 14, -0.6, 0.2), b: at(4, 16, -1, -0.6) };
+  // the tigre-d'água swims along the shore south of the pier, climbs out to sunbathe on the grass a
+  // while, and goes back in (src/turtle.js)
+  const inWater = at(5, 12, 0, 0.8),
+    offShore = at(9, 12, 0, 0.8),
+    bank = at(10, 12, 0.4, 0.8),
+    sun = at(10, 13, 0, -0.8); // open grass, clear of the shore's rocks and cattails
+  const turtle = {
+    start: inWater,
+    legs: [
+      { to: offShore, ms: 16_000, mode: "swim" },
+      { to: bank, ms: 3_000, mode: "climb" },
+      { to: sun, ms: 4_000, mode: "walk" },
+      { to: sun, ms: 30_000, mode: "rest" },
+      { to: bank, ms: 4_000, mode: "walk" },
+      { to: offShore, ms: 3_000, mode: "climb" },
+      { to: inWater, ms: 12_000, mode: "swim" },
+    ],
+  };
+  return { board, lamp, stork, turtle, swing, tables, benches, seats, crates, roundTrees, pines, rocks, lilies, cattails, flowers };
 }
 
 // Collision without raycasts: the tile under you (water and cliff are walls, the pier is floor),

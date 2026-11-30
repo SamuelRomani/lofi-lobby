@@ -431,6 +431,8 @@ export function createLake(kit) {
     blocked,
     fireflies,
     board,
+    stork: layout.stork, // where the tuiuiú wades (main.js, src/tuiuiu.js)
+    turtle: layout.turtle, // the tigre-d'água's round (src/turtle.js)
     seats: layout.seats.map((b) => ({ ...b, y: 0 })), // { x, y, z, face }: two seats each, as main.js's benches
     seatBoxes,
     // night: 0 by day, 1 at night; swingBusy: someone sits on it, so it holds still
