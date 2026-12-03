@@ -42,7 +42,11 @@
   /* where the others are, on a line of its own: only the fullest place, so the card keeps its width */
   /* width 0 + min-width 100%: it never widens the card; a long one ends in "…" (the tooltip has all) */
   #place { min-width: 252px; box-sizing: border-box; }
-  #online-away { display: block; width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #8f93a6; }
+  /* a button: a click, a tap or Enter opens the whole list in the card, and closes it again */
+  #online-away { display: block; width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #8f93a6;
+                 font: inherit; font-size: 12px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
+  #online-away:hover, #online-away:focus-visible { color: #ffc95a; outline: none; }
+  #online-away[aria-expanded="true"] { white-space: normal; }
   #online-away:empty { display: none; }
   .hud-tools { display: flex; gap: 6px; flex-wrap: wrap; }
   #place .hud-tools { margin-top: 10px; }
@@ -404,6 +408,7 @@
     #show-ui { left: 12px; top: calc(12px + env(safe-area-inset-top)); width: 36px; height: 36px; }
     #place b { font-size: 16px; }
     #place small { display: block; font-size: 10px; }
+    #online-away { font-size: 10px; }
     /* same baseline as chat; expanded panel grows up and stays narrow */
     #commands { left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: calc(100vw - 76px); }
     #commands.collapsed { max-width: calc(100vw - 76px); }
@@ -435,7 +440,7 @@
 </style>
 </head>
 <body>
-<div id="place" class="glass"><b>Lofi Lobby</b><small id="online" title="show fps (P)">1 online</small><small id="fps" hidden></small><small id="online-away"></small>
+<div id="place" class="glass"><b>Lofi Lobby</b><small id="online" title="show fps (P)">1 online</small><small id="fps" hidden></small><button id="online-away" type="button" aria-expanded="false"></button>
   <div class="me">you: <button id="my-name" title="change name"></button> ✎ <button id="my-color" type="button" title="change name colour" aria-label="change name colour"></button></div>
   <div class="colors" id="my-colors" role="radiogroup" aria-label="name colour" hidden></div>
   <div id="my-look">
