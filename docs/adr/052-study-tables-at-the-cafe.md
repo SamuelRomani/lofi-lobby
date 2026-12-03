@@ -1,4 +1,4 @@
-# ADR 031: Study tables at the café, one focus timer per table
+# ADR 052: Study tables at the café, one focus timer per table
 
 | | |
 |---|---|
@@ -26,10 +26,12 @@ does not care can ignore. Studying side by side and talking in the break is exac
   fishing line: it is in the player's public fields, so whoever comes into the café sees it, and it
   lives on the connection (no storage, it outlives the room's sleep). The phase is worked out from
   the clock on every screen (`studyPhase` in `src/study.js`), so ticking sends nothing.
-- **The room checks everything**: `{ t: "study", min }` is taken only from someone sitting at a café
-  table, the minutes must be one of the three (anything else stops it), and it applies to the two
-  people at that table, never another. Sitting down copies the table mate's running cycle; getting up
-  or changing tables clears yours.
+- **The room checks everything**: `{ t: "study", min, table }` is taken only from someone sitting at
+  that café table (a card sent for one table while the room still has them at another does nothing),
+  the minutes must be one of the three (anything else stops it), and it applies to the two people at
+  that table, never another. Sitting down at a table copies the table mate's running cycle; the same
+  table again (the same seat asked twice, or the other chair) keeps it; getting up or changing tables
+  clears it.
 - **Calm, no alerts.** The table's hanging lamp warms and lays a soft pool of light on the table
   while it focuses, and turns a pale green in the break: anyone in the café sees which tables are
   studying. No sound and no pop-up; the tab's title counts down (`📖 18:42`, then `☕ break`), like the

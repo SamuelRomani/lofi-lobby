@@ -17,7 +17,11 @@ export function createStudyCard({ start, stop }) {
     if (!b) return;
     if (+b.value) start(+b.value);
     else stop();
-    b.blur(); // the keys walk again
+    if (e.detail) b.blur(); // a click or tap: the keys walk again (from the keyboard, the focus stays)
+  });
+  // Enter and Space press the focused button instead of opening the chat or pausing (as on the sit prompt)
+  card.addEventListener("keydown", (e) => {
+    if (e.code === "Space" || e.key === "Enter") e.stopPropagation();
   });
 
   return {
@@ -35,7 +39,7 @@ export function createStudyCard({ start, stop }) {
         const parts =
           mode === "idle" ? [el("span", "what", "study together:"), ...STUDY_MINUTES.map((m) => button(`${m} min`, String(m)))]
           : mode === "focus" ? [el("span", "what", "focus"), el("span", "clock", ""), ...(mate ? [el("span", "mate", `with ${mate}`)] : []), button("stop", "0")]
-          : mode === "break" ? [el("span", "what", "break"), el("span", "clock", ""), el("span", "mate", mate ? `a good moment to talk to ${mate}` : "stretch, get a coffee")]
+          : mode === "break" ? [el("span", "what", "break"), el("span", "clock", ""), el("span", "mate", mate ? `a good moment to talk to ${mate}` : "stretch, get a coffee"), button("stop", "0")]
           : [];
         card.replaceChildren(...parts);
         card.hidden = !mode;

@@ -14,7 +14,7 @@
 //                     { t: "fish", on, x, z }   (your fishing line is out, the bobber at x, z; or back in)
 //                     { t: "fish", on: false, caught: true }   (a fish was pulled in; the room rolls for the whale, in either scene)
 //                     { t: "cat", id }   (feed one of the town cats)
-//                     { t: "study", min }   (at a café table: start the table's focus timer, 15, 25 or 50 minutes, or 0 to stop it)
+//                     { t: "study", min, table }   (at café table `table`: start its focus timer, 15, 25 or 50 minutes, or 0 to stop it)
 //                     { t: "farm", action, plot, crop }   (plant, water or harvest a bed on the farm: see worker/farm.js)
 //                     { t: "github-start" }   (log in with GitHub: ask for a code to type at github.com/login/device)
 //                     { t: "github-poll" }   (has the player typed the code yet?)
@@ -822,9 +822,11 @@ export class Room {
     return { id: p.id, name: p.name, gender: p.gender, color: p.color || "", cap: p.cap ?? -1, buddy: p.buddy || "", x: p.x, z: p.z, dir: p.dir, step: p.step, seat: p.seat ?? -1, hold: p.hold | 0, ground: !!p.ground, fish: p.fish || null, study: p.study || null, admin: !!p.admin, prs: p.prs | 0, n: p.acct ?? -1 };
   }
   // Someone just took (or left) a café seat: they carry the cycle of the table they now sit at, the
-  // one their table mate has if it is still running, or none. Returns what changed (undefined: nothing).
-  studyOnSit(p) {
+  // one their table mate has if it is still running, or none. The same table again (the same seat
+  // asked twice, or the other chair) keeps theirs. Returns what changed (undefined: nothing).
+  studyOnSit(p, prevSeat) {
     const table = tableOf(p.seat);
+    if (table >= 0 && table === tableOf(prevSeat)) return undefined;
     const mate = table < 0 ? null : this.players("cafe").find((q) => q.id !== p.id && tableOf(q.seat) === table);
     const study = mate?.study && studyPhase(mate.study, Date.now()) ? mate.study : null;
     if (JSON.stringify(study) === JSON.stringify(p.study || null)) return undefined;
@@ -1035,7 +1037,7 @@ export class Room {
           return;
         }
         current.seat = seat;
-        const study = room === "cafe" ? this.studyOnSit(current) : undefined;
+        const study = room === "cafe" ? this.studyOnSit(current, prevSeat) : undefined;
         ws.serializeAttachment(current);
         // not back to the sender: it already moved, and a late echo would undo a quick sit/stand
         say({ t: "seat", id: current.id, seat }, ws);
@@ -1086,8 +1088,9 @@ export class Room {
     } else if (m.t === "study") {
       // A café table's focus timer: only someone sitting at that table starts or stops it, and it is
       // the table's, so both sitters get the same cycle (whoever sits down later joins it: studyOnSit)
+      // m.table: the table the card was for; if the room has them at another seat by now, nothing happens
       const table = room === "cafe" ? tableOf(p.seat) : -1;
-      if (table < 0) return;
+      if (table < 0 || m.table !== table) return;
       const study = studyCycle(m.min, Date.now());
       for (const s of this.openSockets()) {
         const q = s.deserializeAttachment();

@@ -5056,6 +5056,7 @@ function connect() {
           admin: o.admin,
           prs: o.prs,
           n: o.n,
+          study: o.study, // their café table's timer goes on with the new look
         };
         removeOther(m.id);
         createOther(p);
@@ -7036,7 +7037,8 @@ function tableCycle(table) {
 function myStudyPhase() {
   return studyPhase(tableCycle(myTable()), roomNow());
 }
-const sendStudy = (min) => ws?.readyState === 1 && ws.send(JSON.stringify({ t: "study", min }));
+// with the table it is meant for: if the room still has you at another seat, it does nothing
+const sendStudy = (min) => ws?.readyState === 1 && myTable() >= 0 && ws.send(JSON.stringify({ t: "study", min, table: myTable() }));
 const studyCard = createStudyCard({ start: sendStudy, stop: () => sendStudy(0) });
 // on an interval like the fishing timer, so the tab's title keeps counting with the tab hidden
 setInterval(() => {

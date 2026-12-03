@@ -58,12 +58,12 @@ test("a sitter starts the table's timer for both, and the room tells everyone in
   await say(a, { t: "sit", seat: 2 });
   await say(b, { t: "sit", seat: 3 });
   await say(c, { t: "sit", seat: 4 }); // another table
-  await say(a, { t: "study", min: 25 });
+  await say(a, { t: "study", min: 25, table: 1 });
   assert.equal(a.p.study.min, 25);
   assert.deepEqual(b.p.study, a.p.study);
   assert.equal(c.p.study ?? null, null);
   assert.deepEqual(studies(c).map((m) => m.id).sort(), ["p1", "p2"]);
-  await say(b, { t: "study", min: 0 }); // either of them stops it
+  await say(b, { t: "study", min: 0, table: 1 }); // either of them stops it
   assert.equal(a.p.study, null);
   assert.equal(b.p.study, null);
 });
@@ -72,7 +72,7 @@ test("whoever sits down later joins the time already running; getting up leaves 
   const { join, say } = cafe();
   const a = await join(), b = await join();
   await say(a, { t: "sit", seat: 0 });
-  await say(a, { t: "study", min: 50 });
+  await say(a, { t: "study", min: 50, table: 0 });
   await say(b, { t: "sit", seat: 1 });
   assert.deepEqual(b.p.study, a.p.study);
   await say(b, { t: "sit", seat: -1 });
@@ -83,10 +83,28 @@ test("whoever sits down later joins the time already running; getting up leaves 
 test("standing, outside the café or with made-up minutes, nothing starts", async () => {
   const { join, say } = cafe();
   const standing = await join(), town = await join("lobby"), seated = await join();
-  await say(standing, { t: "study", min: 25 });
+  await say(standing, { t: "study", min: 25, table: -1 });
   await say(town, { t: "sit", seat: 0 });
-  await say(town, { t: "study", min: 25 });
+  await say(town, { t: "study", min: 25, table: 0 });
   await say(seated, { t: "sit", seat: 6 });
-  await say(seated, { t: "study", min: 999 });
+  await say(seated, { t: "study", min: 999, table: 3 });
   for (const ws of [standing, town, seated]) assert.equal(ws.p.study ?? null, null, ws.p.id);
+});
+
+test("the same table again keeps the timer; a card sent for another table does nothing", async () => {
+  const { join, say } = cafe();
+  const a = await join();
+  await say(a, { t: "sit", seat: 4 });
+  await say(a, { t: "study", min: 15, table: 2 });
+  const cycle = a.p.study;
+  await say(a, { t: "sit", seat: 4 }); // the same seat asked again
+  assert.deepEqual(a.p.study, cycle);
+  await say(a, { t: "sit", seat: 5 }); // the other chair at that table
+  assert.deepEqual(a.p.study, cycle);
+  await say(a, { t: "study", min: 0, table: 3 }); // the card thought they were at table 3
+  assert.deepEqual(a.p.study, cycle);
+  await say(a, { t: "study", min: 25 }); // no table named
+  assert.deepEqual(a.p.study, cycle);
+  await say(a, { t: "sit", seat: 6 }); // another table, nobody there
+  assert.equal(a.p.study, null);
 });
