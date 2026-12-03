@@ -32,6 +32,7 @@ export function turtleAt(ms, route) {
         z: from.z + (leg.to.z - from.z) * u,
         wet: wetFrom + (wetTo - wetFrom) * u,
         mode: leg.mode,
+        hop: leg.mode === "climb" ? Math.sin(Math.PI * u) : 0, // up over the shore's stone rim and down
         facing,
         frame: leg.mode === "rest" ? 2 : leg.mode === "swim" ? 3 : moving ? Math.floor(ms / 260) % 2 : 0,
       };
@@ -40,7 +41,16 @@ export function turtleAt(ms, route) {
     from = leg.to;
     wet = wetTo;
   }
-  return { x: from.x, z: from.z, wet, mode: "rest", facing, frame: 2 }; // (never: t < cycle)
+  return { x: from.x, z: from.z, wet, mode: "rest", hop: 0, facing, frame: 2 }; // (never: t < cycle)
+}
+
+// How high its feet are: shell and head over the water while it swims (waterY: the water's level), on
+// the grass on land, and on the bank a hop over the stone rim (src/lake.js, RIM_TOP 0.55 over the
+// grass), so it never goes through it
+export const SWIM_DEPTH = 0.55;
+const HOP = 1.4;
+export function turtleY(s, waterY) {
+  return (waterY - SWIM_DEPTH) * s.wet + HOP * s.hop;
 }
 
 // ---- The drawing: 4 frames, 20x12 logical pixels, facing left ----

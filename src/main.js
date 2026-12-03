@@ -34,7 +34,7 @@ import { createColumns } from "./columns.js";
 import { POND, SOUTH, TILE, pondPlan, pathTile } from "./town-pond.js";
 import { cellAt as lakeCellAt, lakeLayout, PIER_Y, WATER_Y } from "./lake-layout.js";
 import { createTuiuiu, storkAt, STORK_NEAR, STORK_QUIET, PHRASES as STORK_PHRASES } from "./tuiuiu.js";
-import { createTurtle, turtleAt, TURTLE_RADIUS } from "./turtle.js";
+import { createTurtle, turtleAt, turtleY, TURTLE_RADIUS } from "./turtle.js";
 import { createCafe, dressCafeFront } from "./cafe.js";
 import { createCabinInterior } from "./lake-cabin.js";
 import { CABIN_INTERIOR, isCabinInteriorFree } from "./lake-cabin-layout.js";
@@ -6483,7 +6483,7 @@ function updateTuiuiu() {
   tuiuiu.show(s);
   // the turtle: shell and head over the water while it swims, on the grass to sunbathe
   const r = turtleAt(roomNow(), lake.turtle);
-  turtle.mesh.position.set(r.x, (WATER_Y - 0.55) * r.wet, r.z);
+  turtle.mesh.position.set(r.x, turtleY(r, WATER_Y), r.z);
   turtle.mesh.rotation.copy(tuiuiu.mesh.rotation);
   turtle.show(r);
   const now = performance.now();

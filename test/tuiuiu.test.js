@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { storkAt, CYCLE, PHRASES, STORK_NEAR } from "../src/tuiuiu.js";
-import { lakeLayout, cellAt, createBlocker } from "../src/lake-layout.js";
+import { lakeLayout, cellAt, createBlocker, WATER_Y } from "../src/lake-layout.js";
 
 const { stork } = lakeLayout();
 const a = { x: 0, z: 0 },
@@ -74,4 +74,23 @@ test("the tigre-d'água swims in the water, sunbathes on land, and the bank is b
   // it comes back where it started, so the next round goes on without a jump
   const end = turtleAt(cycle - 1, turtle);
   assert.ok(Math.hypot(end.x - turtle.start.x, end.z - turtle.start.z) < 0.01);
+});
+
+test("the tigre-d'água climbs over the shore's stone rim, never through it", async () => {
+  const { turtleAt, turtleRound, turtleY } = await import("../src/turtle.js");
+  const { turtle } = lakeLayout();
+  const RIM_TOP = 0.55; // src/lake.js: the rim over the grass, along every edge between land and water
+  let crossings = 0;
+  for (let ms = 0, last = null; ms < turtleRound(turtle); ms += 20) {
+    const s = turtleAt(ms, turtle);
+    const cell = cellAt(s.x, s.z);
+    if (last && cell !== last && s.mode === "climb") {
+      crossings++;
+      assert.ok(turtleY(s, WATER_Y) > RIM_TOP, `over the rim at ${ms} ms (y ${turtleY(s, WATER_Y).toFixed(2)})`);
+    }
+    if (s.mode === "swim") assert.ok(turtleY(s, WATER_Y) < WATER_Y, "in the water while it swims");
+    if (s.mode === "rest") assert.equal(turtleY(s, WATER_Y), 0, "on the grass while it sunbathes");
+    last = cell;
+  }
+  assert.equal(crossings, 2, "out and back in");
 });

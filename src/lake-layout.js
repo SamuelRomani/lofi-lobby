@@ -222,7 +222,7 @@ export function lakeLayout(seed = 20261127) {
     }
   // the tuiuiú wades in the shallows south of the pier, along the shore, from one end to the other
   // (src/tuiuiu.js); the open water is to the left
-  const stork = { a: at(7, 14, -0.6, 0.2), b: at(4, 16, -1, -0.6) };
+  const stork = { a: at(7, 14, -1.4, 0), b: at(4, 16, -1.6, -1) }; // off the shore's stone rim
   // the tigre-d'água swims along the shore south of the pier, climbs out to sunbathe on the grass a
   // while, and goes back in (src/turtle.js)
   const inWater = at(5, 12, 0, 0.8),
