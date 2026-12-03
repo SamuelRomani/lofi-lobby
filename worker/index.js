@@ -14,6 +14,7 @@
 //                     { t: "fish", on, x, z }   (your fishing line is out, the bobber at x, z; or back in)
 //                     { t: "fish", on: false, caught: true }   (a fish was pulled in; the room rolls for the whale, in either scene)
 //                     { t: "cat", id }   (feed one of the town cats)
+//                     { t: "study", min }   (at a café table: start the table's focus timer, 15, 25 or 50 minutes, or 0 to stop it)
 //                     { t: "farm", action, plot, crop }   (plant, water or harvest a bed on the farm: see worker/farm.js)
 //                     { t: "github-start" }   (log in with GitHub: ask for a code to type at github.com/login/device)
 //                     { t: "github-poll" }   (has the player typed the code yet?)
@@ -28,6 +29,7 @@
 //   server -> client: { t: "you", id, v, now, token } (now: the room's clock, for what everyone must see at the same moment;
 //                                                     token: only this connection knows it, for /api/leave) | { t: "state", players: [...] }
 //                     { t: "joined", player } | { t: "left", id } | { t: "pos", ... }
+//                     { t: "study", id, study }   (that player's café table timer: { at, min } by the room's clock, or null)
 //                     { t: "scenes", counts: { lobby, lago } }   (how many players each scene has, to everyone, on every join and leave)
 //                     { t: "chat", mid, id, name, color, text, at, scope } (scope "global"|"local") | { t: "react", mid, reactions, mine? } | { t: "react-mine", mine }
 //                     { t: "name", id, name } | { t: "color", id, color }
@@ -236,6 +238,7 @@ import { normalizeTrainer } from "../src/trainers.js";
 import { NEWS_FORMAT, NEWS_FRESH_MS, isBundle, mergedPulls, topContributors, webhookSigned } from "./news.js";
 import { LAKE_WHALE_LINE_MS, sweepLakeWhales, tryStartLakeWhale, whaleCanHear } from "./lake-whale.js";
 import { normalizeBuddy } from "../src/buddies.js";
+import { studyCycle, studyPhase, tableOf } from "../src/study.js";
 
 const DIRS = ["down", "up", "left", "right"];
 const cleanText = (s, max) =>
@@ -816,7 +819,17 @@ export class Room {
 
   // only each player's public fields (never the IP)
   public(p) {
-    return { id: p.id, name: p.name, gender: p.gender, color: p.color || "", cap: p.cap ?? -1, buddy: p.buddy || "", x: p.x, z: p.z, dir: p.dir, step: p.step, seat: p.seat ?? -1, hold: p.hold | 0, ground: !!p.ground, fish: p.fish || null, admin: !!p.admin, prs: p.prs | 0, n: p.acct ?? -1 };
+    return { id: p.id, name: p.name, gender: p.gender, color: p.color || "", cap: p.cap ?? -1, buddy: p.buddy || "", x: p.x, z: p.z, dir: p.dir, step: p.step, seat: p.seat ?? -1, hold: p.hold | 0, ground: !!p.ground, fish: p.fish || null, study: p.study || null, admin: !!p.admin, prs: p.prs | 0, n: p.acct ?? -1 };
+  }
+  // Someone just took (or left) a café seat: they carry the cycle of the table they now sit at, the
+  // one their table mate has if it is still running, or none. Returns what changed (undefined: nothing).
+  studyOnSit(p) {
+    const table = tableOf(p.seat);
+    const mate = table < 0 ? null : this.players("cafe").find((q) => q.id !== p.id && tableOf(q.seat) === table);
+    const study = mate?.study && studyPhase(mate.study, Date.now()) ? mate.study : null;
+    if (JSON.stringify(study) === JSON.stringify(p.study || null)) return undefined;
+    p.study = study;
+    return study;
   }
   // the players of one scene (every scene when `room` is left out)
   players(room) {
@@ -1022,9 +1035,11 @@ export class Room {
           return;
         }
         current.seat = seat;
+        const study = room === "cafe" ? this.studyOnSit(current) : undefined;
         ws.serializeAttachment(current);
         // not back to the sender: it already moved, and a late echo would undo a quick sit/stand
         say({ t: "seat", id: current.id, seat }, ws);
+        if (study !== undefined) say({ t: "study", id: current.id, study });
         if (room === HOME && (isTttSeat(prevSeat) || isTttSeat(seat))) await this.syncTttAndBroadcast();
       });
     } else if (m.t === "ttt") {
@@ -1068,6 +1083,19 @@ export class Room {
       p.ground = m.on === true;
       ws.serializeAttachment(p);
       say({ t: "ground", id: p.id, on: p.ground }, ws);
+    } else if (m.t === "study") {
+      // A café table's focus timer: only someone sitting at that table starts or stops it, and it is
+      // the table's, so both sitters get the same cycle (whoever sits down later joins it: studyOnSit)
+      const table = room === "cafe" ? tableOf(p.seat) : -1;
+      if (table < 0) return;
+      const study = studyCycle(m.min, Date.now());
+      for (const s of this.openSockets()) {
+        const q = s.deserializeAttachment();
+        if (!q?.joinedAt || roomOf(q) !== "cafe" || tableOf(q.seat) !== table) continue;
+        q.study = study;
+        s.serializeAttachment(q);
+        say({ t: "study", id: q.id, study });
+      }
     } else if (m.t === "fish") {
       // the fishing line is out (where the bobber floats, in the town) or back in. Kept on the
       // player, so whoever joins later sees it; the timer itself stays in that player's browser
