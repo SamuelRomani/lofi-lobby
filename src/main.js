@@ -24,7 +24,7 @@ import { TRAINERS, TRAINER_IDS, isFemaleTrainer, normalizeTrainer } from "./trai
 import { createCapybara, CAPY_NEAR, CAPY_RADIUS, PHRASES as CAPY_PHRASES, CHRISTMAS_PHRASES, isChristmas } from "./capybara.js";
 import { SCENES, HOME, isScene, portalAt, doorAt } from "./scenes.js";
 import { placeAt } from "./places.js";
-import { lakeSignHtml, onlineLine } from "./scene-count.js";
+import { awayLine, awayList, lakeSignHtml, onlineLine } from "./scene-count.js";
 import { createLake } from "./lake.js";
 import { duskAt } from "./golden-hour.js";
 import { createFarm } from "./farm.js";
@@ -4813,8 +4813,12 @@ function removeOther(id) {
 let sceneCounts = {}; // how many players each scene has, from the room ({ t: "scenes" })
 function updateCount() {
   const el = document.querySelector("#online");
-  if (el)
-    el.textContent = onlineLine(others.size + 1, sceneCounts, sceneId);
+  if (el) el.textContent = onlineLine(others.size + 1, sceneCounts, sceneId);
+  const away = document.querySelector("#online-away");
+  if (away) {
+    away.textContent = awayLine(sceneCounts, sceneId);
+    away.title = awayList(sceneCounts, sceneId);
+  }
 }
 
 let meAdmin = false; // the server confirmed this connection is the admin
