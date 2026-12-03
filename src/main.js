@@ -6487,7 +6487,8 @@ function updateTuiuiu() {
   turtle.mesh.rotation.copy(tuiuiu.mesh.rotation);
   turtle.show(r);
   const now = performance.now();
-  if (mySeat < 0 && now - tuiuiuSpoke > STORK_QUIET && Math.hypot(pos.x - s.x, pos.z - s.z) < STORK_NEAR) {
+  // only to someone standing: not on a bench, not sitting on the ground
+  if (mySeat < 0 && !onGround && now - tuiuiuSpoke > STORK_QUIET && Math.hypot(pos.x - s.x, pos.z - s.z) < STORK_NEAR) {
     tuiuiuSpoke = now;
     showBubble(tuiuiu.mesh, STORK_PHRASES[Math.floor(Math.random() * STORK_PHRASES.length)]);
   }
@@ -7256,7 +7257,10 @@ function updateFishing() {
   if (!fishRestored && savedPosChecked && (sceneId === HOME ? pondBox : sceneId === "cabana" ? cabin : away())) {
     fishRestored = true;
     if (s && s.seat >= 0 && seatSpot(s.seat)) sit(s.seat);
-    else if (s && isFree(s.x, s.z, topHeight(s.x, s.z))) pos.set(s.x, topHeight(s.x, s.z), s.z), (dir = s.face);
+    // the turtle may be sunning on the spot for a moment: it doesn't take the cast away (it moves, and a
+    // step away from it is always allowed), so at the Lago only the ground decides
+    else if (s && (isFree(s.x, s.z, topHeight(s.x, s.z)) || (sceneId === "lago" && !away().blocked(s.x, s.z, BODY_RADIUS * 0.8))))
+      pos.set(s.x, topHeight(s.x, s.z), s.z), (dir = s.face);
   }
   if (fishing.choosing() && (gamePaused || !fishSpot())) fishing.closePicker();
   if (fishRestored && s && Math.hypot(pos.x - s.x, pos.z - s.z) > FISH_LEAVE) fishing.reelIn(), (s = null);
