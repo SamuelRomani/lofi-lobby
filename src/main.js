@@ -4170,6 +4170,9 @@ let mySeat = -1;
 // in code on the trainer's own 32px frame, on a plane that sits exactly over the trainer and takes
 // the same depth (its feet), so it is covered and uncovered together with the body.
 const HELD = ["nothing", "a laptop", "a coffee", "a book"];
+// an item the game draws, or empty hands: what comes from the room or the browser's storage may be
+// something there is no art for any more (4 was the cigarette), and drawing that would stop the game
+const heldItem = (n) => (Number.isInteger(n) && n > 0 && n < HELD.length ? n : 0);
 // each view: [colour, x, y, w, h, glows, puff, only] rectangles on the 32x32 frame, drawn for a body
 // whose middle is on column 16 (front and back views) or whose front edge is on column 22 (side view,
 // looking right); bodyShape() measures the real sprite and the art moves to fit it.
@@ -4308,7 +4311,7 @@ function showHeld(mesh, body, cfg, item, d, grounded) {
 }
 const myHeld = createHeld(myFeet);
 let myHold = 0;
-try { myHold = [1, 2, 3].includes(+localStorage.getItem("hold")) ? +localStorage.getItem("hold") : 0; } catch {}
+try { myHold = heldItem(+localStorage.getItem("hold")); } catch {}
 const sendHold = () => ws?.readyState === 1 && ws.send(JSON.stringify({ t: "hold", item: myHold }));
 const holdBtn = document.querySelector("#hold");
 // the button shows what you hold (the cup, unlit, when your hands are empty)
@@ -4751,7 +4754,7 @@ function createOther(p) {
     dir: p.dir || "down",
     step: p.step || 0,
     seat: Number.isInteger(p.seat) ? p.seat : -1,
-    hold: p.hold | 0,
+    hold: heldItem(p.hold),
     ground: !!p.ground, // on joining: someone already sitting on the ground
     fish: fishTarget(p.fish), // on joining: someone whose line is already out
     name: p.name,
@@ -5050,7 +5053,7 @@ function connect() {
       if (o) setOtherBuddy(o, m.buddy);
     } else if (m.t === "hold") {
       const o = others.get(m.id);
-      if (o) o.hold = m.item | 0;
+      if (o) o.hold = heldItem(m.item);
     } else if (m.t === "ground") {
       const o = others.get(m.id);
       if (o) o.ground = !!m.on;

@@ -41,3 +41,12 @@ test("the cigarette, and anything else, is empty hands", async () => {
   const hold = await twoInTown();
   for (const item of [4, 5, -1, "2", null]) assert.equal(await hold(item), 0, String(item));
 });
+
+test("a player still holding the cigarette from before is sent with empty hands", async () => {
+  globalThis.WebSocketRequestResponsePair ??= class {};
+  const storage = { async get() {}, async put() {}, async delete() {}, async getAlarm() { return null; }, async setAlarm() {} };
+  const r = new Room({ storage, setWebSocketAutoResponse() {}, getWebSockets: () => [], waitUntil() {} }, { DB: null, GITHUB_REPO: "" });
+  // what a connection kept from before the deploy: its attachment says 4
+  assert.equal(r.public({ id: "p1", hold: 4, seat: 3 }).hold, 0);
+  assert.equal(r.public({ id: "p1", hold: 2 }).hold, 2);
+});
